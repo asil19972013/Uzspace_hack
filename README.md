@@ -23,8 +23,8 @@ Every flagged site has the status `requires_review`. Satellite imagery shows phy
 
 | Name | Role |
 |---|---|
-| Asliddin Xazratqulov | Team lead: problem framing, review-priority logic, validation and error analysis, presentation and video |
-| Saidazizxon Saydinabiyev | Remote sensing and GIS pipeline, outputs, web review map |
+| Asliddin Xazratqulov | Team lead: problem framing, review-priority logic, validation and error analysis, video |
+| Saidazizxon Saydinabiyev | Remote sensing and GIS pipeline, outputs, web review map, presentation |
 
 ---
 
