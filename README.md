@@ -82,6 +82,7 @@ All the code is in `pipeline/`. The full reasoning is in [docs/METHOD.md](docs/M
 | OpenStreetMap roads `03_context/osm_roads.gpkg` (data pack) | road-proximity factor in the ranking (context only) | © OpenStreetMap contributors, ODbL |
 | Development and validation points `04_validation/` (data pack) | tuning (8 points) and sample check (26 points) | challenge data |
 | OpenStreetMap tiles | basemap in the web map | © OpenStreetMap contributors |
+| Esri World Imagery and World Imagery Wayback (releases 2023-08-31, 2025-09-25) | high-resolution basemap and the "High-res" context view in the site panel, **display only**: the capture date is on or before the release date, so it is context, not change evidence | Esri terms of use |
 
 OSM building footprints are **not** used. "Not in OSM" is never treated as evidence of new or unpermitted construction. No approval or permit records are used, real or synthetic.
 
