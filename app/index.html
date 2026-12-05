@@ -202,8 +202,8 @@ function openSite(id) {
   const bounds = f._layer.getBounds();
   map.fitBounds(bounds, {maxZoom: 16, padding: [40, 40]});
   const chips = p.priority_rank <= meta.chips_top_n ?
-    `<div class="note">2023-08-17 (left: image, right: outline)</div><img src="${DATA}chips/${id}_2023.png">
-     <div class="note">2025-08-16</div><img src="${DATA}chips/${id}_2025.png">` : '<div class="note">Image chips are generated for the top ' + meta.chips_top_n + ' sites; use the imagery switch for others.</div>';
+    `<div class="note">2023-08-17 (left: image, right: outline)</div><img src="${DATA}chips/${id}_2023.jpg">
+     <div class="note">2025-08-16</div><img src="${DATA}chips/${id}_2025.jpg">` : '<div class="note">Image chips are generated for the top ' + meta.chips_top_n + ' sites; use the imagery switch for others.</div>';
   L.popup({maxWidth: 560}).setLatLng([p.lat, p.lon]).setContent(`<div class="popup"><h3>#${p.priority_rank} ${esc(id)} <span class="badge">${esc(p.status)}</span></h3>
     <div class="kv"><div>area</div><div>${fmt(p.area_m2)} m² (${(p.area_m2 / 1e4).toFixed(2)} ha)</div>
     <div>location</div><div>${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</div>

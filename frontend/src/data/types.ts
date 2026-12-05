@@ -39,6 +39,8 @@ export interface Meta {
   period_2: string;
   overlay_bounds: [number, number, number, number];
   chips_top_n: number;
+  /** chip square per site: [lon, lat, extent_m] */
+  chips?: Record<string, [number, number, number]>;
   aoi: GeoJSON.Polygon;
   summary: {
     sites: number;

@@ -3,6 +3,7 @@ import { useMemo, useRef, useState } from "react";
 import type { ChangeType, Confidence, Dataset, Site } from "@/data/types";
 import { chipUrl, OUTPUTS } from "@/data/load";
 import { cn } from "@/lib/cn";
+import { frame, svgPath, tiles, WAYBACK, type Frame } from "@/lib/wayback";
 import {
   CONF_CLS, fmtArea, fmtHa, fmtInt, tier, TIER_BG, TIER_HEX, TIER_LABEL, TIER_TEXT, TYPE_HEX, TYPE_LABEL,
 } from "@/lib/format";
@@ -55,7 +56,7 @@ export function ChipHalf({ id, year, outline, className }: { id: string; year: "
         alt={`${id} ${year}`}
         onError={() => setOk(false)}
         className="h-full max-w-none object-cover"
-        style={{ width: "200%", transform: outline ? "translateX(-50%)" : undefined, imageRendering: "pixelated" }}
+        style={{ width: "200%", transform: outline ? "translateX(-50%)" : undefined }}
         loading="lazy"
       />
     </div>
@@ -182,36 +183,69 @@ export function Queue({ data, items, tab, onTab, counts, q, onQ, type, onType, s
 
 /* ------------------------------------------------------------------ detail */
 
-export function BeforeAfter({ id }: { id: string }) {
+function WaybackImage({ release, f, geom, outline }: { release: number; f: Frame; geom?: GeoJSON.MultiPolygon; outline: boolean }) {
+  const ts = useMemo(() => tiles(release, f), [release, f]);
+  const d = useMemo(() => (geom ? svgPath(geom, f) : ""), [geom, f]);
+  return (
+    <div className="absolute inset-0 overflow-hidden bg-bg3">
+      {ts.map((t) => (
+        <img key={t.key} src={t.src} alt="" draggable={false} className="absolute max-w-none"
+          style={{ left: `${t.left}%`, top: `${t.top}%`, width: `${t.size}%`, height: `${t.size}%` }} />
+      ))}
+      {outline && d && (
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
+          <path d={d} fill="rgba(255,0,200,.12)" stroke="#ff00c8" strokeWidth="0.45" vectorEffect="non-scaling-stroke" style={{ strokeWidth: 2 }} fillRule="evenodd" />
+        </svg>
+      )}
+    </div>
+  );
+}
+
+export function BeforeAfter({ id, chip, geom }: { id: string; chip?: [number, number, number]; geom?: GeoJSON.MultiPolygon }) {
   const [pos, setPos] = useState(50);
   const [outline, setOutline] = useState(true);
+  const [mode, setMode] = useState<"s2" | "hires">("s2");
   const box = useRef<HTMLDivElement>(null);
+  const f = useMemo(() => (chip ? frame(chip[0], chip[1], chip[2]) : null), [chip]);
   const move = (x: number) => {
     const r = box.current?.getBoundingClientRect();
     if (r) setPos(Math.max(0, Math.min(100, ((x - r.left) / r.width) * 100)));
   };
+  const hi = mode === "hires" && f;
+  const left = hi ? <WaybackImage release={WAYBACK.t1.release} f={f} geom={geom} outline={outline} /> : <ChipHalf id={id} year="2023" outline={outline} className="absolute inset-0" />;
+  const right = hi ? <WaybackImage release={WAYBACK.t2.release} f={f} geom={geom} outline={outline} /> : <ChipHalf id={id} year="2025" outline={outline} className="absolute inset-0" />;
   return (
     <div>
+      <div className="mb-2 flex gap-1 rounded-lg bg-bg2/80 p-1 text-[11.5px]">
+        {([["s2", "Sentinel-2 · 10 m (evidence)"], ["hires", "High-res · Esri Wayback (context)"]] as const).map(([k, l]) => (
+          <button key={k} onClick={() => setMode(k)} disabled={k === "hires" && !f}
+            className={cn("flex-1 rounded-md px-2 py-1 font-medium transition disabled:opacity-40", mode === k ? "bg-bg1 text-fg1 shadow" : "text-fg2 hover:text-fg1")}>
+            {l}
+          </button>
+        ))}
+      </div>
       <div
         ref={box}
         className="relative aspect-square w-full cursor-ew-resize select-none overflow-hidden rounded-xl border"
         onPointerDown={(e) => { (e.target as HTMLElement).setPointerCapture(e.pointerId); move(e.clientX); }}
         onPointerMove={(e) => e.buttons && move(e.clientX)}
       >
-        <ChipHalf id={id} year="2025" outline={outline} className="absolute inset-0" />
-        <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}>
-          <ChipHalf id={id} year="2023" outline={outline} className="absolute inset-0" />
-        </div>
+        {right}
+        <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}>{left}</div>
         <div className="absolute inset-y-0 w-0.5 bg-white shadow-[0_0_8px_#000]" style={{ left: `${pos}%` }}>
           <div className="absolute top-1/2 -ml-3 -mt-3 grid h-6 w-6 place-items-center rounded-full bg-white text-[10px] font-bold text-black shadow">⇆</div>
         </div>
-        <span className="absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 font-mono text-[10.5px] text-white">2023-08-17</span>
-        <span className="absolute right-2 top-2 rounded bg-black/60 px-1.5 py-0.5 font-mono text-[10.5px] text-white">2025-08-16</span>
+        <span className="absolute left-2 top-2 rounded bg-black/60 px-1.5 py-0.5 font-mono text-[10.5px] text-white">{hi ? `Wayback ${WAYBACK.t1.label}` : "S2 2023-08-17"}</span>
+        <span className="absolute right-2 top-2 rounded bg-black/60 px-1.5 py-0.5 font-mono text-[10.5px] text-white">{hi ? `Wayback ${WAYBACK.t2.label}` : "S2 2025-08-16"}</span>
       </div>
-      <div className="mt-1.5 flex items-center justify-between text-[11px] text-fg3">
-        <span>Drag to compare · Copernicus Sentinel-2B L2A, 10 m</span>
-        <label className="flex cursor-pointer items-center gap-1.5">
-          <input type="checkbox" checked={outline} onChange={(e) => setOutline(e.target.checked)} /> site outline
+      <div className="mt-1.5 flex items-start justify-between gap-2 text-[11px] text-fg3">
+        <span>
+          {hi
+            ? "Esri World Imagery Wayback, display only. Capture date is on or before the release date and may differ from the Sentinel-2 dates: context, not change evidence."
+            : `Drag to compare · Copernicus Sentinel-2B L2A, 10 m pixels · ${chip ? `${chip[2]} m square` : ""}`}
+        </span>
+        <label className="flex shrink-0 cursor-pointer items-center gap-1.5">
+          <input type="checkbox" checked={outline} onChange={(e) => setOutline(e.target.checked)} /> outline
         </label>
       </div>
     </div>
@@ -227,8 +261,9 @@ function KV({ k, children }: { k: string; children: React.ReactNode }) {
   );
 }
 
-export function Detail({ s, chipsTopN, onClose, onPrev, onNext, position }: {
-  s: Site; chipsTopN: number; onClose: () => void; onPrev?: () => void; onNext?: () => void; position?: string;
+export function Detail({ s, chipsTopN, chip, geom, onClose, onPrev, onNext, position }: {
+  s: Site; chipsTopN: number; chip?: [number, number, number]; geom?: GeoJSON.MultiPolygon;
+  onClose: () => void; onPrev?: () => void; onNext?: () => void; position?: string;
 }) {
   const [note, caveat] = s.evidence_note.split(" Caveat: ");
   const tr = tier(s.priority_rank);
@@ -254,7 +289,7 @@ export function Detail({ s, chipsTopN, onClose, onPrev, onNext, position }: {
       </div>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
         {s.priority_rank <= chipsTopN ? (
-          <BeforeAfter id={s.site_id} />
+          <BeforeAfter id={s.site_id} chip={chip} geom={geom} />
         ) : (
           <div className="rounded-xl border border-dashed p-4 text-[12px] text-fg2">
             Before/after chips are generated for the top {chipsTopN} sites. Use the <b>2023 / 2025 / Blend</b> imagery switch on the map to compare this site.

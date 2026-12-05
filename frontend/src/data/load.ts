@@ -6,7 +6,7 @@ export const ROOT = import.meta.env.DEV ? "/" : "../";
 export const DATA = `${ROOT}app/data/`;
 export const OUTPUTS = `${ROOT}outputs/`;
 
-export const chipUrl = (id: string, year: "2023" | "2025") => `${DATA}chips/${id}_${year}.png`;
+export const chipUrl = (id: string, year: "2023" | "2025") => `${DATA}chips/${id}_${year}.jpg`;
 export const overlayUrl = (year: "2023" | "2025") => `${DATA}s2_${year === "2023" ? "2023-08-17" : "2025-08-16"}.jpg`;
 
 /** Minimal RFC 4180 CSV parser (quoted fields, commas and quotes inside quotes). */

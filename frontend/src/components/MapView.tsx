@@ -91,8 +91,8 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(p, ref) {
       const coords: [[number, number], [number, number], [number, number], [number, number]] = [[w, n], [e, n], [e, s], [w, s]];
       m.addSource("s2-2023", { type: "image", url: overlayUrl("2023"), coordinates: coords });
       m.addSource("s2-2025", { type: "image", url: overlayUrl("2025"), coordinates: coords });
-      m.addLayer({ id: "s2-2023", type: "raster", source: "s2-2023", paint: { "raster-fade-duration": 0 } });
-      m.addLayer({ id: "s2-2025", type: "raster", source: "s2-2025", paint: { "raster-fade-duration": 0 } });
+      m.addLayer({ id: "s2-2023", type: "raster", source: "s2-2023", paint: { "raster-fade-duration": 0, "raster-resampling": "nearest" } });
+      m.addLayer({ id: "s2-2025", type: "raster", source: "s2-2025", paint: { "raster-fade-duration": 0, "raster-resampling": "nearest" } });
       m.addSource("aoi", { type: "geojson", data: { type: "Feature", properties: {}, geometry: p.data.meta.aoi } });
       m.addLayer({ id: "aoi", type: "line", source: "aoi", paint: { "line-color": "#22d3ee", "line-width": 2, "line-dasharray": [3, 2] } });
       m.addSource("sites", { type: "geojson", data: p.data.geo, promoteId: "site_id" });
@@ -225,7 +225,7 @@ export const MapView = forwardRef<MapHandle, Props>(function MapView(p, ref) {
       for (const poly of f.geometry.coordinates) for (const [x, y] of poly[0]) {
         x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
       }
-      m.fitBounds([[x0, y0], [x1, y1]], { padding: p.padding, maxZoom: 16, duration: 900 });
+      m.fitBounds([[x0, y0], [x1, y1]], { padding: p.padding, maxZoom: 15, duration: 900 });
     };
     if (ready.current) run();
     else m.once("load", run);

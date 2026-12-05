@@ -11,7 +11,7 @@ from . import geo
 
 def true_colour(refl):
     rgb = refl[..., [2, 1, 0]]
-    rgb = np.clip(np.nan_to_num(rgb) / 0.25, 0, 1) ** (1 / 1.4)
+    rgb = np.clip(np.nan_to_num(rgb) / 0.30, 0, 1) ** (1 / 1.5)
     return (rgb * 255).astype("uint8")
 
 
@@ -59,29 +59,50 @@ def write_overlays(refl1, refl2, out_dir):
     return bounds
 
 
-def write_chips(refl1, refl2, lab, queue, site_index, out_dir, n):
-    """Before/after crops with the site outline for the top-n sites."""
+def _thin_edge(mask):
+    """Boundary pixels of a boolean mask (inner edge, 1 px)."""
+    m = np.pad(mask, 1)
+    inner = m[2:, 1:-1] & m[:-2, 1:-1] & m[1:-1, 2:] & m[1:-1, :-2]
+    return mask & ~inner
+
+
+def write_chips(refl1, refl2, lab, queue, site_index, out_dir, n, out_px=480):
+    """Before/after crops for the top-n sites.
+
+    Each PNG is [image | image with site outline] side by side. The crop keeps at
+    least ~500 m of surroundings so roads and settlements stay recognisable; the
+    10 m pixels are enlarged with Lanczos smoothing and the outline is drawn as a
+    thin line at the enlarged resolution. Returns {site_id: [lon, lat, extent_m]}
+    (square chip centre and side), used to align high-resolution context imagery."""
     out_dir.mkdir(parents=True, exist_ok=True)
     t1, t2 = true_colour(refl1), true_colour(refl2)
     H, W = lab.shape
+    info = {}
     for q in queue[:n]:
         i = site_index[q["site_id"]]
         sl = q["_slice"]
         r0, r1, c0, c1 = sl[0].start, sl[0].stop, sl[1].start, sl[1].stop
-        size = max(r1 - r0, c1 - c0, 24) + 16
+        size = max(r1 - r0, c1 - c0, 30) + 20          # >= 50 px = 500 m square
+        size = min(size, min(H, W))
         rc, cc = (r0 + r1) // 2, (c0 + c1) // 2
-        R0, C0 = max(0, rc - size // 2), max(0, cc - size // 2)
-        R1, C1 = min(H, R0 + size), min(W, C0 + size)
-        m = lab[R0:R1, C0:C1] == i
-        edge = m & ~(np.pad(m, 1)[2:, 1:-1] & np.pad(m, 1)[:-2, 1:-1] & np.pad(m, 1)[1:-1, 2:] & np.pad(m, 1)[1:-1, :-2])
-        scale = max(1, int(math.ceil(256 / max(m.shape))))
+        R0 = int(np.clip(rc - size // 2, 0, H - size))
+        C0 = int(np.clip(cc - size // 2, 0, W - size))
+        m = lab[R0:R0 + size, C0:C0 + size] == i
+        scale = max(1, int(math.ceil(out_px / size)))
+        big_mask = np.kron(m, np.ones((scale, scale), bool))
+        edge = _thin_edge(big_mask)
+        edge = edge | np.roll(edge, 1, 0) | np.roll(edge, 1, 1)   # 2 px line
         for tag, img in (("2023", t1), ("2025", t2)):
-            crop = img[R0:R1, C0:C1].copy()
-            outline = crop.copy()
+            crop = Image.fromarray(img[R0:R0 + size, C0:C0 + size]).resize((size * scale, size * scale), Image.LANCZOS)
+            plain = np.asarray(crop)
+            outline = plain.copy()
             outline[edge] = [255, 0, 200]
-            big = Image.fromarray(np.concatenate([crop, outline], axis=1)).resize(
-                (2 * m.shape[1] * scale, m.shape[0] * scale), Image.NEAREST)
-            big.save(out_dir / f"{q['site_id']}_{tag}.png", optimize=True)
+            Image.fromarray(np.concatenate([plain, outline], axis=1)).save(out_dir / f"{q['site_id']}_{tag}.jpg", quality=85, optimize=True)
+        x = C.GRID_X0 + (C0 + size / 2) * C.RES
+        y = C.GRID_Y0 - (R0 + size / 2) * C.RES
+        lon, lat = geo.utm42n_to_lonlat(x, y)
+        info[q["site_id"]] = [round(float(lon), 6), round(float(lat), 6), size * C.RES]
+    return info
 
 
 def contact_sheet(refl1, refl2, rows, lab, g, path, title_key):

@@ -127,7 +127,7 @@ def main(argv=None):
         log("web map assets (app/data)")
         ad = C.APP_DATA_DIR
         bounds = viewer.write_overlays(r1, r2, ad)
-        viewer.write_chips(r1, r2, lab, queue, site_index, ad / "chips", C.TOP_N_CHIPS)
+        chip_info = viewer.write_chips(r1, r2, lab, queue, site_index, ad / "chips", C.TOP_N_CHIPS)
         vfeat = [{"type": "Feature", "geometry": {"type": "Point", "coordinates": [r["lon"], r["lat"]]},
                   "properties": {k: r[k] for k in ("point_id", "suggested_label", "model_output", "category",
                                                    "site_id", "distance_m", "stratum")}} for r in val]
@@ -138,7 +138,7 @@ def main(argv=None):
         total_area = sum(q["area_m2"] for q in queue)
         viewer.write_json(ad / "meta.json", {
             "title": "Construction Change Review Queue", "period_1": C.PERIOD_1, "period_2": C.PERIOD_2,
-            "overlay_bounds": bounds, "chips_top_n": C.TOP_N_CHIPS,
+            "overlay_bounds": bounds, "chips_top_n": C.TOP_N_CHIPS, "chips": chip_info,
             "aoi": {"type": "Polygon", "coordinates": aoi_wgs},
             "summary": {"sites": len(queue), "area_m2": total_area, "area_ha": round(total_area / 1e4, 2),
                         "mmu_m2": C.MMU_M2, "validation": counts,

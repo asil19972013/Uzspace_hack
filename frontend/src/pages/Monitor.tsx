@@ -118,6 +118,8 @@ export function Monitor({ data, selected, onSelect }: { data: Dataset; selected:
               key={site.site_id}
               s={site}
               chipsTopN={data.meta.chips_top_n}
+              chip={data.meta.chips?.[site.site_id]}
+              geom={data.geo.features.find((x) => x.properties.site_id === site.site_id)?.geometry}
               onClose={() => onSelect(null)}
               onPrev={idx > 0 ? () => go(-1) : undefined}
               onNext={idx >= 0 && idx < items.length - 1 ? () => go(1) : undefined}
