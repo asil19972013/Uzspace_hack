@@ -16,6 +16,8 @@ def test_vectorize_area_matches_pixels():
             assert geo._ring_area(p[0]) > 0                      # outer ring CCW
             assert all(geo._ring_area(h) < 0 for h in p[1:])     # holes CW
             assert all(np.allclose(r[0], r[-1]) for r in p)      # closed rings
+            for r in p:                                          # simple rings: no vertex visited twice
+                assert len({tuple(v) for v in r[:-1]}) == len(r) - 1
 
 
 def test_hole_and_diagonal_pixel():
@@ -27,6 +29,14 @@ def test_hole_and_diagonal_pixel():
     polys = geo.vectorize_region(m, 0, 0, g)
     assert len(polys) == 2
     assert sorted(len(p) for p in polys) == [1, 2]   # one polygon with a hole + one single pixel
+
+
+def test_diagonal_holes_are_split():
+    g = geo.Grid(0.0, 0.0, 10.0, (4, 4))
+    m = np.array([[1, 1, 1, 1], [1, 0, 1, 1], [1, 1, 0, 1], [1, 1, 1, 1]], bool)
+    (poly,) = geo.vectorize_region(m, 0, 0, g)
+    assert len(poly) == 3                                       # outer + two holes touching at a point
+    assert abs(sum(geo._ring_area(r) for r in poly) - 1400.0) < 1e-9
 
 
 def test_utm_roundtrip():

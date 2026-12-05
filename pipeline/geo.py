@@ -226,6 +226,28 @@ def _point_in_ring(px, py, r):
     return bool(np.count_nonzero(c) % 2)
 
 
+def _split_simple(ring):
+    """Split a closed ring that touches itself at a vertex into simple closed rings.
+
+    Pixel outlines of 8-connected regions can pinch at a corner (figure-8). OGC
+    validity forbids a self-touching ring, but allows separate rings that touch
+    at a point, so the loop between two visits of the same vertex is cut off."""
+    out, path, seen = [], [], {}
+    for pt in map(tuple, ring[:-1]):
+        if pt in seen:
+            i = seen[pt]
+            loop = path[i:] + [pt]
+            out.append(np.array(loop, float))
+            for q in path[i + 1:]:
+                seen.pop(q, None)
+            path = path[:i + 1]
+        else:
+            seen[pt] = len(path)
+            path.append(pt)
+    out.append(np.array(path + [path[0]], float))
+    return [r for r in out if len(r) >= 4 and abs(_ring_area(r)) > 0]
+
+
 def vectorize_region(mask, row0, col0, grid):
     """Exact pixel-edge outline of a boolean region -> list of polygons (map coords).
 
@@ -271,7 +293,7 @@ def vectorize_region(mask, row0, col0, grid):
         keep.append(len(pts) - 1)
         pts = pts[keep]
         X, Y = grid.xy(pts[:, 1] + row0, pts[:, 0] + col0)
-        rings.append(np.c_[X, Y])
+        rings.extend(_split_simple(np.c_[X, Y]))
     # traced rings run clockwise around filled area; flip so outers are CCW
     # (positive area) and holes CW, as GeoJSON / OGC expect
     rings = [r[::-1] for r in rings]
