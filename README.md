@@ -12,6 +12,7 @@ Every flagged site has the status `requires_review`. Satellite imagery shows phy
 | Candidate change sites | **4,444** (MMU 1,000 m², 8-connected, inside the pilot boundary) |
 | Total candidate area | **41,156,300 m² = 4,115.63 ha** (EPSG:32642) |
 | Sample check on 26 points | 3 supported · 1 false positive · 7 missed · 9 correctly unchanged · 6 uncertain (details and limitations in [docs/VALIDATION.md](docs/VALIDATION.md)) |
+| Review dashboard | `python -m http.server 8000` → http://localhost:8000/dashboard/ |
 | Top-ranked site | CHG-0001, 583.7 ha mixed development cluster (graded ground, new road grid and structures) |
 
 ![overview](docs/overview.jpg)
@@ -115,23 +116,40 @@ python -m pytest -q pipeline/tests   # unit tests + checks on the outputs/ contr
 To use a data pack stored somewhere else, run `python -m pipeline.run --data /path/to/uzspace_ch2_new_tashkent_pack`.
 If you have `make`: `make setup`, `make all`, `make serve`.
 
-## Web review map (`app/`)
+## Review dashboard (`dashboard/`)
+
+The main interface is a React + MapLibre dashboard, already built into `dashboard/`. Serve the repository root and open it:
 
 ```bash
 python -m http.server 8000      # from the repository root
-# open http://localhost:8000/app/
+# open http://localhost:8000/dashboard/
 ```
 
-The map shows:
-- **Imagery:** the 2023 and 2025 Sentinel-2 images, with a switch and a blend slider to compare before and after.
-- **Sites:** all candidate sites, coloured by review priority (rank 1–20 red, 21–100 orange, others yellow).
-- **Validation points:** the 26 points, coloured by sample-check category.
-- **Summary:** the summary metrics.
-- **Review queue:** a searchable, filterable queue of all sites.
+- **Monitoring:**
+  - left: the review queue for all 4,444 sites, with search, filters by change type and confidence, a priority/area sort and CSV export;
+  - centre: a satellite map showing the Sentinel-2 2023 / 2025 images (switch or blend), site polygons coloured by priority tier, the 26 sample-check points and the pilot boundary;
+  - right: overview KPIs and the priority targets, or, for the selected site, a before/after slider, area, location, periods, priority reason, evidence and the `requires_review` status;
+  - bottom: a filmstrip of the top 20 sites.
+- **Statistics:** sites and area by change type, size classes, priority score distribution and the top-20 table.
+- **Sample check:** the 5-category table summing to 26, per-point results with notes, the baseline comparison, a contact sheet and limitations.
+- **Method:** pixel rule, site definition, priority weights and guardrails.
 
-Clicking a site opens its card: area, coordinates, periods, `requires_review` status, priority reason, evidence note, and before/after image chips (top 60 sites). Deep links work with `#CHG-0001`.
+Deep links work: `#/monitor/CHG-0001`. Esri and OSM basemaps and the web fonts need internet. The pipeline data is local.
 
-The map needs no build step. Leaflet loads from cdnjs. Because the page is static, it can also be published with GitHub Pages: Settings → Pages → deploy from the `main` branch, then open `/app/`.
+**Rebuilding the dashboard** (only needed after changing `frontend/src`). You need Node 18+:
+
+```bash
+cd frontend
+npm ci
+npm run dev       # live dev server: http://localhost:5173 (reads ../outputs and ../app/data)
+npm run build     # type-check + production build into ../dashboard
+```
+
+`frontend/build-static.mjs` is a fallback build with esbuild and the Tailwind CLI, for machines where Vite's native binary is unavailable.
+
+The visual style (colours, glass panels, logo, MapLibre setup) comes from our earlier SiteSentinel prototype. Concepts that conflict with this challenge were removed: risk and permit scores, "confirmed" statuses, restricted-zone and district layers, and simulated activity.
+
+**Lightweight map (`app/`).** A single-file Leaflet viewer of the same results, with no build step, at `http://localhost:8000/app/`.
 
 ## Repository structure
 
@@ -140,7 +158,9 @@ pipeline/      detection, sites, ranking, validation, exports (python -m pipelin
   geo.py       GeoPackage/WKB I/O, UTM 42N <-> WGS 84, rasterising and pixel-edge vectorising
   tests/       unit tests and output-contract tests
 outputs/       required challenge outputs (committed)
-app/           static web review map; app/data/ holds generated imagery overlays, chips and JSON
+frontend/      React + TypeScript + MapLibre source of the review dashboard
+dashboard/     built dashboard (static files, open /dashboard/)
+app/           lightweight Leaflet viewer; app/data/ holds generated imagery overlays, chips and JSON used by both
 docs/          METHOD.md, VALIDATION.md, VIDEO_SCRIPT.md, figures
 ```
 
@@ -158,7 +178,7 @@ docs/          METHOD.md, VALIDATION.md, VIDEO_SCRIPT.md, figures
 We used Claude (Anthropic) as an AI coding assistant during the hackathon. Significant AI-assisted components:
 
 - Most of the Python code in `pipeline/`. This includes the dependency-free GeoPackage and UTM helpers in `geo.py`, the change rule implementation, ranking, exports and tests.
-- The web review map in `app/index.html`.
+- The review dashboard (`frontend/`, restyled from our earlier prototype's design) and the Leaflet viewer (`app/index.html`).
 - First drafts of this README and of `docs/METHOD.md`, `docs/VALIDATION.md` and `docs/VIDEO_SCRIPT.md`.
 
 The team chose the challenge, obtained the data pack and set the requirements from the challenge book.

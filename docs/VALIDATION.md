@@ -8,6 +8,8 @@ Files: `outputs/validation_results.csv` (one row per point), `outputs/summary_me
 - The check was then run once.
 - No parameter was changed after seeing the results.
 
+**Site IDs.** IDs follow the review-priority rank, so they refer to the current run (`outputs/validation_results.csv` lists the matched site for every point).
+
 **Matching rule.** A point counts as flagged (`requires_review`) if it lies inside a candidate site polygon in
 `outputs/candidate_sites.gpkg`, or within 10 m of one. Otherwise it is "not flagged".
 
@@ -15,11 +17,11 @@ Files: `outputs/validation_results.csv` (one row per point), `outputs/summary_me
 
 | Category | Reference | Model / queue | Count | Points and notes |
 |---|---|---|---|---|
-| Supported detections | construction_change | requires_review | **3** | VAL-01 (CHG-0747, graded ground with new structures), VAL-03 (CHG-0147), VAL-05 (inside CHG-0001, the New Tashkent development cluster) |
+| Supported detections | construction_change | requires_review | **3** | VAL-01 (CHG-0194, graded ground with new structures), VAL-03 (CHG-0151), VAL-05 (inside CHG-0001, the New Tashkent development cluster) |
 | False positives | unchanged | requires_review | **1** | VAL-14: 5 m from the edge of CHG-0001; a field strip inside the large development cluster |
 | Missed changes | construction_change | not flagged | **7** | VAL-02, 04, 06, 07, 08, 09, 10 (see below) |
 | Correctly unchanged | unchanged | not flagged | **9** | VAL-11, 12, 13, 15, 16, 17, 18, 19, 20 |
-| Uncertain cases | uncertain | any | **6** | VAL-21 and VAL-25 not flagged; VAL-22, 23, 24, 26 flagged (CHG-4063, CHG-4323, CHG-0940, CHG-4204) |
+| Uncertain cases | uncertain | any | **6** | VAL-21 and VAL-25 not flagged; VAL-22, 23, 24, 26 flagged (CHG-3746, CHG-4230, CHG-1290, CHG-1970) |
 | **Total** | | | **26** | |
 
 ![contact sheet](validation_contact_sheet.png)

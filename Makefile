@@ -1,6 +1,6 @@
 PY ?= python3
 
-.PHONY: setup run baseline test serve all
+.PHONY: setup run baseline test serve all dashboard
 
 setup:            ## install Python dependencies
 	$(PY) -m pip install -r requirements.txt
@@ -14,7 +14,10 @@ baseline:         ## NDVI-loss baseline vs our rule on the 26 points -> outputs/
 test:             ## unit tests + checks on the outputs/ contract
 	$(PY) -m pytest -q pipeline/tests
 
-serve:            ## open http://localhost:8000/app/
+serve:            ## open http://localhost:8000/dashboard/ (or /app/)
 	$(PY) -m http.server 8000
 
 all: run baseline test
+
+dashboard:        ## rebuild the React dashboard into dashboard/
+	cd frontend && npm ci && npm run build
