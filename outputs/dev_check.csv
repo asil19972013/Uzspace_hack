@@ -1,0 +1,9 @@
+point_id,label,stratum,model_output,category,site_id,distance_m,lon,lat
+DEV-01,construction_change,building_structure_change,not_flagged,missed_changes,,,69.565484,41.295677
+DEV-02,construction_change,building_structure_change,requires_review,supported_detections,CHG-0573,0.0,69.553126,41.204217
+DEV-03,construction_change,major_earthworks_grading,not_flagged,missed_changes,,,69.586501,41.335205
+DEV-04,construction_change,major_earthworks_grading,requires_review,supported_detections,CHG-0001,5.0,69.45626,41.287514
+DEV-05,unchanged,unchanged_vegetated,not_flagged,correctly_unchanged,,,69.360842,41.352708
+DEV-06,unchanged,unchanged_urban,not_flagged,correctly_unchanged,,,69.561871,41.306143
+DEV-07,unchanged,unchanged_vegetated,not_flagged,correctly_unchanged,,,69.428811,41.1625
+DEV-08,uncertain,ambiguous_bare_soil_or_small,requires_review,uncertain_cases,CHG-2074,0.0,69.61492,41.307133

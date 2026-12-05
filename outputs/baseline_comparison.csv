@@ -1,0 +1,3 @@
+method,sites,area_ha,supported_detections,false_positives,missed_changes,correctly_unchanged,uncertain_cases
+baseline_ndvi_loss,4320,5839.8,8,0,2,10,6
+our_rule,4444,4115.6,3,1,7,9,6
