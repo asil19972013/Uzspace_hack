@@ -1,0 +1,16 @@
+# Official data pack: download separately (see README), never commit
+data/
+*.zip
+uzspace_ch2_new_tashkent_pack/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+Thumbs.db
