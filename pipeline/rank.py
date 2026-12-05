@@ -95,6 +95,11 @@ def caveats(st, i):
         out.append("wet or riverbed surface in 2023: may be a river or canal bank change")
     if st["d_vis"][i] < 0.02 and st["d_ndvi"][i] > -0.10:
         out.append("weak brightness/vegetation change: may be a surface already bare in 2023")
+    if st["ndvi1"][i] < 0.25 and st["ndbi1"][i] >= 0.05 and st["tex1"][i] >= 0.012 and st["tex2"][i] < 0.8 * st["tex1"][i]:
+        out.append("surface already looked built or bare and rough in 2023 and became smoother: possible demolition "
+                   "or regrading, not necessarily a new build")
+    if st["edge_share"][i] >= 0.85 and st["ndvi1"][i] < 0.20 and st["d_vis"][i] < 0.06:
+        out.append("thin strip on a surface that was already bare in 2023: may be resurfacing of an existing road or track")
     if st["area_m2"][i] < 2000:
         out.append("near the 10 m pixel limit: footprint and shape are approximate")
     return out

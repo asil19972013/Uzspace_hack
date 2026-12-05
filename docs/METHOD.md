@@ -92,7 +92,9 @@ A first version ranked by NDBI. That put smooth, freshly ploughed fields at the 
     - smooth surface: may be a ploughed field;
     - wet in 2023: river or canal bank;
     - weak change;
-    - near the pixel limit.
+    - near the pixel limit;
+    - possible demolition or regrading;
+    - possible resurfacing of an existing road.
   - Always ends with "Physical change only; no legal status implied."
 - **`change_type`**
   - `road`: linear shape.
@@ -111,7 +113,8 @@ A first version ranked by NDBI. That put smooth, freshly ploughed fields at the 
 |---|---|---|
 | Freshly ploughed fields (grey-brown, smooth) | bare mineral soil, B12/B11 high | low texture → low priority and an "uncertain" caveat |
 | Riverbed gravel bars (Chirchiq) | bright mineral surface that changes with the river | "wet or riverbed" caveat from 2023 MNDWI |
-| Demolition, regrading | brighter bare ground | `change_type` earthworks; the evidence note says physical change only |
+| Demolition, regrading | brighter bare ground | caveat in `evidence_note`: "possible demolition or regrading, not necessarily a new build" (rough built-looking surface in 2023 that became smoother) |
+| Minor resurfacing of existing roads | fresh asphalt or gravel is brighter | an existing road was already non-vegetated in 2023, so most resurfacing fails the "changed" test (NDVI loss ≥ 0.10 or brightening ≥ 0.04). Thin strips that pass get the caveat "may be resurfacing of an existing road or track". Thin roads under 10 m wide are below the MMU. |
 | Pixels at field edges | mixed pixels | MMU of 1,000 m² |
 
 Seasonal effects are reduced because both images are from mid-August.

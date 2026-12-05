@@ -1,7 +1,7 @@
 # Official data pack: download separately (see README), never commit
-data/
+/data/
 *.zip
-uzspace_ch2_new_tashkent_pack/
+/uzspace_ch2_new_tashkent_pack/
 
 # Python
 __pycache__/
