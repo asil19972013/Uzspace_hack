@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Construction Change Review Queue — New Tashkent</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+  :root { --bg:#0f1720; --panel:#16212c; --line:#243241; --text:#e6edf3; --muted:#93a4b5; --accent:#ff2fb3;
+          --top:#ff4d4f; --mid:#ffa940; --low:#fadb14; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  #app { display:grid; grid-template-columns: 400px 1fr; grid-template-rows: auto 1fr; height:100vh; }
+  header { grid-column: 1 / 3; display:flex; align-items:center; gap:16px; padding:10px 16px; border-bottom:1px solid var(--line); background:var(--panel); }
+  header h1 { font-size:17px; margin:0; }
+  header .sub { color:var(--muted); font-size:12.5px; }
+  .badge { background:#1f3a2b; color:#7ee2a8; border:1px solid #2f5d43; border-radius:4px; padding:2px 7px; font-size:12px; font-family:ui-monospace,monospace; }
+  aside { overflow:auto; border-right:1px solid var(--line); background:var(--panel); }
+  section { padding:12px 16px; border-bottom:1px solid var(--line); }
+  h2 { font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:0 0 8px; }
+  .kpis { display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; }
+  .kpi { background:#0f1a24; border:1px solid var(--line); border-radius:6px; padding:8px; }
+  .kpi b { display:block; font-size:18px; }
+  .kpi span { color:var(--muted); font-size:11.5px; }
+  table.diag { width:100%; border-collapse:collapse; font-size:12.5px; }
+  table.diag td { padding:3px 4px; border-bottom:1px solid var(--line); }
+  table.diag td:last-child { text-align:right; font-weight:600; }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; vertical-align:middle; }
+  .controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  select, input[type=text], input[type=number] { background:#0f1a24; color:var(--text); border:1px solid var(--line); border-radius:5px; padding:5px 7px; font-size:13px; }
+  input[type=range] { width:100%; }
+  .list { padding:0; margin:0; list-style:none; }
+  .item { padding:9px 16px; border-bottom:1px solid var(--line); cursor:pointer; }
+  .item:hover, .item.active { background:#1c2a38; }
+  .item .row1 { display:flex; justify-content:space-between; gap:8px; }
+  .item .id { font-family:ui-monospace,monospace; font-weight:600; }
+  .item .meta { color:var(--muted); font-size:12px; }
+  .item .reason { font-size:12.3px; margin-top:3px; color:#c9d4de; }
+  .pill { font-size:11px; border-radius:10px; padding:1px 7px; border:1px solid var(--line); color:var(--muted); }
+  .pill.high { color:#7ee2a8; border-color:#2f5d43; } .pill.medium { color:#ffd591; border-color:#6b5320; } .pill.uncertain { color:#bfbfbf; }
+  #map { height:100%; }
+  .leaflet-popup-content { width:520px !important; max-width:80vw; }
+  .popup h3 { margin:0 0 4px; font-size:15px; }
+  .popup .kv { display:grid; grid-template-columns: 130px 1fr; gap:2px 8px; font-size:12.5px; margin:6px 0; }
+  .popup .kv div:nth-child(odd) { color:#666; }
+  .popup img { width:100%; image-rendering:pixelated; border:1px solid #ccc; margin-top:4px; }
+  .note { color:var(--muted); font-size:12px; }
+  .more { display:block; width:100%; padding:9px; background:#0f1a24; color:var(--text); border:0; border-top:1px solid var(--line); cursor:pointer; }
+  .legend { background:rgba(22,33,44,.92); color:var(--text); padding:8px 10px; border-radius:6px; font-size:12px; line-height:1.6; }
+  @media (max-width: 800px) { #app { grid-template-columns: 1fr; grid-template-rows: auto 45vh 1fr; } aside { order:3; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div>
+      <h1>Construction Change Review Queue — New Tashkent pilot area</h1>
+      <div class="sub">Copernicus Sentinel-2B L2A · <span id="p1">2023-08-17</span> vs <span id="p2">2025-08-16</span> · every site has status <span class="badge">requires_review</span> — physical change only, not a legal finding</div>
+    </div>
+  </header>
+  <aside>
+    <section>
+      <h2>Summary (inside pilot boundary)</h2>
+      <div class="kpis">
+        <div class="kpi"><b id="k-sites">–</b><span>candidate sites</span></div>
+        <div class="kpi"><b id="k-ha">–</b><span>total area, ha</span></div>
+        <div class="kpi"><b id="k-mmu">–</b><span>MMU, m²</span></div>
+      </div>
+      <div class="note" id="k-m2" style="margin-top:6px"></div>
+    </section>
+    <section>
+      <h2>Sample check · 26 validation points</h2>
+      <table class="diag" id="diag"></table>
+      <div class="note" style="margin-top:6px">Agreement with image-based reference labels from the same Sentinel-2 pair — not field truth and not an area-wide accuracy estimate.</div>
+    </section>
+    <section>
+      <h2>Imagery</h2>
+      <div class="controls">
+        <label><input type="radio" name="img" value="none"> Map</label>
+        <label><input type="radio" name="img" value="t1"> 2023-08-17</label>
+        <label><input type="radio" name="img" value="t2" checked> 2025-08-16</label>
+        <label><input type="radio" name="img" value="blend"> Blend</label>
+      </div>
+      <div id="blendbox" style="display:none;margin-top:6px">
+        <div class="note">2023 ◀ slide ▶ 2025</div>
+        <input id="blend" type="range" min="0" max="100" value="50">
+      </div>
+      <div class="controls" style="margin-top:6px">
+        <label><input type="checkbox" id="showSites" checked> Candidate sites</label>
+        <label><input type="checkbox" id="showVal" checked> Validation points</label>
+      </div>
+    </section>
+    <section>
+      <h2>Review queue</h2>
+      <div class="controls">
+        <input type="text" id="q" placeholder="Site ID, e.g. CHG-0001" style="flex:1">
+        <select id="conf"><option value="">any confidence</option><option>high</option><option>medium</option><option>uncertain</option></select>
+        <select id="type"><option value="">any type</option><option>building_footprint</option><option>paved_surface</option><option>earthworks</option><option>road</option><option>other</option></select>
+        <label class="note">min area m² <input type="number" id="minArea" value="1000" step="500" style="width:90px"></label>
+      </div>
+      <div class="note" id="count" style="margin-top:6px"></div>
+    </section>
+    <ul class="list" id="list"></ul>
+    <button class="more" id="more">Show more</button>
+  </aside>
+  <div id="map"></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const DATA = 'data/', QUEUE = '../outputs/review_queue.geojson';
+const CAT = { supported_detections:['Supported detections','#52c41a'], false_positives:['False positives','#ff4d4f'],
+  missed_changes:['Missed changes','#fa8c16'], correctly_unchanged:['Correctly unchanged','#1890ff'], uncertain_cases:['Uncertain cases','#bfbfbf'] };
+const fmt = n => n.toLocaleString('en-US', {maximumFractionDigits: 0});
+const color = r => r <= 20 ? '#ff4d4f' : r <= 100 ? '#ffa940' : '#fadb14';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const map = L.map('map', {preferCanvas: true});
+const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19,
+  attribution: '&copy; OpenStreetMap contributors · Contains modified Copernicus Sentinel data [2023, 2025]'}).addTo(map);
+let t1, t2, sitesLayer, valLayer, meta, features = [], shown = 0, filtered = [];
+const byId = {};
+
+Promise.all([fetch(DATA + 'meta.json').then(r => r.json()), fetch(QUEUE).then(r => r.json()),
+             fetch(DATA + 'validation_points.geojson').then(r => r.json())]).then(([m, q, v]) => {
+  meta = m;
+  const [w, s, e, n] = m.overlay_bounds, b = [[s, w], [n, e]];
+  t1 = L.imageOverlay(DATA + 's2_2023-08-17.jpg', b);
+  t2 = L.imageOverlay(DATA + 's2_2025-08-16.jpg', b).addTo(map);
+  map.fitBounds(b);
+  L.geoJSON(m.aoi, {style: {color: '#00e5ff', weight: 2, fill: false, dashArray: '6 4'}, interactive: false}).addTo(map);
+  // summary
+  const S = m.summary;
+  document.getElementById('k-sites').textContent = fmt(S.sites);
+  document.getElementById('k-ha').textContent = S.area_ha.toLocaleString('en-US');
+  document.getElementById('k-mmu').textContent = fmt(S.mmu_m2);
+  document.getElementById('k-m2').textContent = `Total candidate area ${fmt(S.area_m2)} m² (EPSG:32642). Confidence: ` +
+    Object.entries(S.by_confidence).map(([k, v]) => `${k} ${v}`).join(', ');
+  const tot = Object.values(S.validation).reduce((a, b) => a + b, 0);
+  document.getElementById('diag').innerHTML = Object.entries(CAT).map(([k, [lab, c]]) =>
+    `<tr><td><span class="dot" style="background:${c}"></span>${lab}</td><td>${S.validation[k]}</td></tr>`).join('') +
+    `<tr><td><b>Total</b></td><td>${tot}</td></tr>`;
+  // sites
+  features = q.features;
+  features.forEach(f => byId[f.properties.site_id] = f);
+  sitesLayer = L.geoJSON(q, {
+    style: f => ({color: color(f.properties.priority_rank), weight: f.properties.priority_rank <= 20 ? 2.5 : 1.2,
+                  fillOpacity: 0.18, fillColor: color(f.properties.priority_rank)}),
+    onEachFeature: (f, l) => { l.on('click', () => openSite(f.properties.site_id)); f._layer = l; }
+  }).addTo(map);
+  valLayer = L.geoJSON(v, {
+    pointToLayer: (f, ll) => L.circleMarker(ll, {radius: 6, color: '#000', weight: 1.5, fillColor: CAT[f.properties.category][1], fillOpacity: 1}),
+    onEachFeature: (f, l) => l.bindPopup(`<div class="popup"><h3>${esc(f.properties.point_id)}</h3><div class="kv">
+      <div>reference label</div><div>${esc(f.properties.suggested_label)}</div>
+      <div>model output</div><div>${esc(f.properties.model_output)}</div>
+      <div>category</div><div>${esc(CAT[f.properties.category][0])}</div>
+      <div>matched site</div><div>${esc(f.properties.site_id || '—')} ${f.properties.distance_m !== '' ? '(' + esc(f.properties.distance_m) + ' m)' : ''}</div>
+      <div>stratum</div><div>${esc(f.properties.stratum)}</div></div></div>`)
+  }).addTo(map);
+  addLegend();
+  applyFilter();
+  const h = location.hash.slice(1); if (h && byId[h]) openSite(h);
+}).catch(err => {
+  document.getElementById('list').innerHTML = `<li class="item">Could not load data (${esc(err)}). Serve the repository root over HTTP: <code>python -m http.server 8000</code> then open <code>http://localhost:8000/app/</code>.</li>`;
+});
+
+function addLegend() {
+  const lg = L.control({position: 'bottomright'});
+  lg.onAdd = () => { const d = L.DomUtil.create('div', 'legend');
+    d.innerHTML = '<b>Review priority</b><br><span class="dot" style="background:#ff4d4f"></span>rank 1–20<br>' +
+      '<span class="dot" style="background:#ffa940"></span>rank 21–100<br><span class="dot" style="background:#fadb14"></span>rank 101+<br>' +
+      '<span class="dot" style="background:none;border:2px dashed #00e5ff"></span>pilot boundary';
+    return d; };
+  lg.addTo(map);
+}
+
+function applyFilter() {
+  const q = document.getElementById('q').value.trim().toUpperCase();
+  const conf = document.getElementById('conf').value, type = document.getElementById('type').value;
+  const minA = +document.getElementById('minArea').value || 0;
+  filtered = features.filter(f => { const p = f.properties;
+    return (!q || p.site_id.includes(q)) && (!conf || p.confidence === conf) && (!type || p.change_type === type) && p.area_m2 >= minA; });
+  document.getElementById('count').textContent = `${fmt(filtered.length)} of ${fmt(features.length)} sites (sorted by review priority)`;
+  document.getElementById('list').innerHTML = ''; shown = 0; renderMore();
+}
+
+function renderMore() {
+  const ul = document.getElementById('list');
+  const next = filtered.slice(shown, shown + 100);
+  ul.insertAdjacentHTML('beforeend', next.map(f => { const p = f.properties;
+    return `<li class="item" data-id="${p.site_id}"><div class="row1"><span class="id"><span class="dot" style="background:${color(p.priority_rank)}"></span>#${p.priority_rank} ${p.site_id}</span>
+      <span class="pill ${p.confidence}">${p.confidence}</span></div>
+      <div class="meta">${fmt(p.area_m2)} m² · ${p.change_type} · score ${p.priority_score}</div>
+      <div class="reason">${esc(p.priority_reason.replace(/^Rank \d+: /, ''))}</div></li>`; }).join(''));
+  shown += next.length;
+  document.getElementById('more').style.display = shown < filtered.length ? 'block' : 'none';
+}
+
+function openSite(id) {
+  const f = byId[id]; if (!f) return; const p = f.properties;
+  document.querySelectorAll('.item.active').forEach(e => e.classList.remove('active'));
+  const li = document.querySelector(`.item[data-id="${id}"]`); if (li) { li.classList.add('active'); li.scrollIntoView({block: 'nearest'}); }
+  const bounds = f._layer.getBounds();
+  map.fitBounds(bounds, {maxZoom: 16, padding: [40, 40]});
+  const chips = p.priority_rank <= meta.chips_top_n ?
+    `<div class="note">2023-08-17 (left: image, right: outline)</div><img src="${DATA}chips/${id}_2023.png">
+     <div class="note">2025-08-16</div><img src="${DATA}chips/${id}_2025.png">` : '<div class="note">Image chips are generated for the top ' + meta.chips_top_n + ' sites; use the imagery switch for others.</div>';
+  L.popup({maxWidth: 560}).setLatLng([p.lat, p.lon]).setContent(`<div class="popup"><h3>#${p.priority_rank} ${esc(id)} <span class="badge">${esc(p.status)}</span></h3>
+    <div class="kv"><div>area</div><div>${fmt(p.area_m2)} m² (${(p.area_m2 / 1e4).toFixed(2)} ha)</div>
+    <div>location</div><div>${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</div>
+    <div>periods</div><div>${p.period_1} → ${p.period_2}</div>
+    <div>change type</div><div>${esc(p.change_type)}</div><div>confidence</div><div>${esc(p.confidence)}</div>
+    <div>priority score</div><div>${p.priority_score} / 100</div>
+    <div>priority reason</div><div>${esc(p.priority_reason)}</div>
+    <div>evidence</div><div>${esc(p.evidence_note)}</div></div>${chips}</div>`).openOn(map);
+  history.replaceState(null, '', '#' + id);
+}
+
+document.getElementById('list').addEventListener('click', e => { const li = e.target.closest('.item'); if (li && li.dataset.id) openSite(li.dataset.id); });
+document.getElementById('more').addEventListener('click', renderMore);
+['q', 'conf', 'type', 'minArea'].forEach(id => document.getElementById(id).addEventListener('input', applyFilter));
+document.querySelectorAll('input[name=img]').forEach(r => r.addEventListener('change', () => {
+  const v = document.querySelector('input[name=img]:checked').value;
+  [t1, t2].forEach(l => map.removeLayer(l));
+  document.getElementById('blendbox').style.display = v === 'blend' ? 'block' : 'none';
+  if (v === 't1') t1.setOpacity(1).addTo(map);
+  if (v === 't2') t2.setOpacity(1).addTo(map);
+  if (v === 'blend') { t1.setOpacity(1).addTo(map); t2.addTo(map); t2.setOpacity(document.getElementById('blend').value / 100); }
+  if (sitesLayer) sitesLayer.bringToFront(); if (valLayer) valLayer.bringToFront();
+}));
+document.getElementById('blend').addEventListener('input', e => t2.setOpacity(e.target.value / 100));
+document.getElementById('showSites').addEventListener('change', e => e.target.checked ? sitesLayer.addTo(map) : map.removeLayer(sitesLayer));
+document.getElementById('showVal').addEventListener('change', e => e.target.checked ? valLayer.addTo(map) : map.removeLayer(valLayer));
+</script>
+</body>
+</html>
