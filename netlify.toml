@@ -1,0 +1,15 @@
+# The React + Vite dashboard lives in frontend/ and builds into dashboard/.
+# At runtime it loads the pipeline results from ../outputs, ../app/data and
+# ../docs, so the published folder mirrors that repository layout.
+[build]
+  command = "cd frontend && npm ci && npm run build && cd .. && rm -rf _site && mkdir _site && cp -r dashboard outputs app docs _site/"
+  publish = "_site"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# The site has no root page; the dashboard is the main entry point.
+[[redirects]]
+  from = "/"
+  to = "/dashboard/"
+  status = 302
