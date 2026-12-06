@@ -1,0 +1,16 @@
+# The React dashboard (frontend/, Vite) builds into dashboard/ and loads its
+# data via relative paths (../outputs/, ../app/data/, ../docs/). The build
+# assembles just the folders the site needs into _site/ with the same layout,
+# so those relative paths keep working without publishing the whole repo.
+[build]
+  command = "cd frontend && npm ci && npm run build && cd .. && rm -rf _site && mkdir _site && cp -r dashboard app outputs docs _site/"
+  publish = "_site"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# There is no page at the site root; send visitors to the dashboard.
+[[redirects]]
+  from = "/"
+  to = "/dashboard/"
+  status = 302
