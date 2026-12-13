@@ -46,20 +46,21 @@ export function App() {
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden bg-bg0">
-      <header className="z-30 flex h-14 shrink-0 items-center gap-4 border-b bg-bg1/80 px-4 backdrop-blur">
-        <div className="flex items-center gap-2.5">
+      <header className="z-30 flex min-h-14 shrink-0 flex-wrap items-center gap-2 border-b bg-bg1/80 px-3 py-2 backdrop-blur sm:px-4 lg:h-14 lg:flex-nowrap lg:gap-4 lg:py-0">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5 lg:flex-none">
           <Logo size={30} />
-          <div className="leading-tight">
-            <div className="text-[15px] font-semibold text-accent text-glow">Construction Change Review Queue</div>
-            <div className="text-[10.5px] text-fg3">New Tashkent pilot area · Copernicus Sentinel-2 · 2023-08-17 → 2025-08-16</div>
+          <div className="min-w-0 leading-tight">
+            <div className="truncate text-[15px] font-semibold text-accent text-glow">Construction Change Review Queue</div>
+            <div className="truncate text-[10.5px] text-fg3">New Tashkent pilot area · Copernicus Sentinel-2 · 2023-08-17 → 2025-08-16</div>
           </div>
         </div>
-        <nav className="ml-4 flex gap-1">
+        <nav aria-label="Main navigation" className="order-last -mx-3 flex w-[calc(100%+1.5rem)] gap-1 overflow-x-auto px-3 sm:-mx-4 sm:w-[calc(100%+2rem)] sm:px-4 lg:order-none lg:ml-4 lg:w-auto lg:flex-1">
           {TABS.map(([k, l, I]) => (
             <button
               key={k}
               onClick={() => setNav((n) => ({ ...n, tab: k }))}
-              className={cn("flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-semibold uppercase tracking-wider transition",
+              aria-current={tab === k ? "page" : undefined}
+              className={cn("flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-semibold uppercase tracking-wider transition",
                 tab === k ? "border border-accent/50 bg-accent/10 text-accent shadow-glow" : "text-fg2 hover:bg-bg3 hover:text-fg1")}
             >
               <I size={14} />{l}
@@ -68,7 +69,7 @@ export function App() {
         </nav>
         <div className="flex-1" />
         {q.data && (
-          <span className="hidden items-center gap-2 rounded-lg border border-ok/30 bg-ok/10 px-2.5 py-1 text-[11.5px] text-ok md:flex">
+          <span className="hidden items-center gap-2 rounded-lg border border-ok/30 bg-ok/10 px-2.5 py-1 text-[11.5px] text-ok xl:flex">
             <span className="h-1.5 w-1.5 rounded-full bg-ok" />{fmtInt(q.data.meta.summary.sites)} sites · all <span className="font-mono">requires_review</span>
           </span>
         )}
